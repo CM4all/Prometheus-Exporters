@@ -19,7 +19,9 @@ Vcs-Git: git@github.com:CM4all/Prometheus-Exporters.git
 
 Package: cm4all-prometheus-exporters
 Architecture: all
-Depends: cm4all-cgroup-exporter, cm4all-process-exporter,
+Depends: ${misc:Depends},
+ cm4all-cgroup-exporter,
+ cm4all-process-exporter,
  cm4all-ping-exporter,
  cm4all-kernel-exporter,
  cm4all-multi-exporter
