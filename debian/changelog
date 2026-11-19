@@ -2,6 +2,7 @@ cm4all-prometheus-exporters (0.25) unstable; urgency=low
 
   * debian: add source/format file
   * debian: use "debhelper-compat" instead of "debian/compat"
+  * debian: add copyright file
 
  --   
 
