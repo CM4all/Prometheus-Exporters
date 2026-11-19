@@ -1,5 +1,5 @@
 Source: cm4all-prometheus-exporters
-Section: non-free/net
+Section: net
 Priority: extra
 Maintainer: Max Kellermann <mk@cm4all.com>
 Build-Depends: debhelper-compat (= 12),
