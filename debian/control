@@ -5,7 +5,7 @@ Maintainer: Max Kellermann <mk@cm4all.com>
 Build-Depends: debhelper-compat (= 12),
  meson (>= 1.2),
  g++ (>= 12),
- pkg-config,
+ pkgconf,
  zlib1g-dev,
  libcurl4-openssl-dev (>= 7.85),
  libfmt-dev (>= 9),
