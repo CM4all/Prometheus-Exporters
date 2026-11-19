@@ -1,6 +1,6 @@
 Source: cm4all-prometheus-exporters
 Section: net
-Priority: extra
+Priority: optional
 Maintainer: Max Kellermann <mk@cm4all.com>
 Build-Depends: debhelper-compat (= 12),
  meson (>= 1.2),
