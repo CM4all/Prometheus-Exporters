@@ -1,4 +1,4 @@
-project('CM4all Prometheus Exporters', ['cpp'], version: '0.25',
+project('CM4all Prometheus Exporters', ['cpp'], version: '0.26',
   meson_version: '>= 1.2',
   default_options: [
     'cpp_std=c++23',
