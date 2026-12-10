@@ -11,6 +11,7 @@
 #include "io/Open.hxx"
 #include "io/SmallTextFile.hxx"
 #include "io/UniqueFileDescriptor.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/IterableSplitString.hxx"
 #include "util/NumberParser.hxx"
 #include "util/PrintException.hxx"
@@ -82,7 +83,7 @@ struct CephMds {
 static void
 LoadStatus(CephMds &result, auto &&file)
 {
-	for (std::string_view line : IterableSmallTextFile<1024>(std::move(file))) {
+	for (std::string_view line : IterableSmallTextFile<1_KiB>(std::move(file))) {
 		if (SkipPrefix(line, "blocklisted: "sv)) {
 			result.blocklisted = line != "false"sv;
 		}
@@ -100,7 +101,7 @@ LoadStatus(CephMds &result, auto &&file)
 static void
 LoadMdsMap(CephMds &result, auto &&file)
 {
-	for (std::string_view line : IterableSmallTextFile<4096>(std::move(file))) {
+	for (std::string_view line : IterableSmallTextFile<4_KiB>(std::move(file))) {
 		if (SkipPrefix(line, "\tmds"sv)) {
 			const auto [id_string, rest1] = Split(line, '\t');
 			if (id_string.empty())
@@ -144,7 +145,7 @@ LoadMdsMap(CephMds &result, auto &&file)
 static void
 LoadMdsSessions(CephMds &result, auto &&file)
 {
-	for (std::string_view line : IterableSmallTextFile<1024>(std::move(file))) {
+	for (std::string_view line : IterableSmallTextFile<1_KiB>(std::move(file))) {
 		if (SkipPrefix(line, "name \""sv))
 			result.name = Split(line, '"').first;
 		else if (SkipPrefix(line, "global_id "sv))
@@ -511,7 +512,7 @@ ExportCeph(BufferedOutputStream &os)
 
 		UniqueFileDescriptor f;
 		if (f.OpenReadOnly({subdir, "metrics/size"})) {
-			WithSmallTextFile<4096>(f, [&os, fsid, name](std::string_view contents){
+			WithSmallTextFile<4_KiB>(f, [&os, fsid, name](std::string_view contents){
 				ExportCephSize(os, fsid, name, contents);
 			});
 
@@ -519,7 +520,7 @@ ExportCeph(BufferedOutputStream &os)
 		}
 
 		if (f.OpenReadOnly({subdir, "metrics/caps"})) {
-			WithSmallTextFile<4096>(f, [&os, fsid, name](std::string_view contents){
+			WithSmallTextFile<4_KiB>(f, [&os, fsid, name](std::string_view contents){
 				ExportCephCaps(os, fsid, name, contents);
 			});
 
@@ -527,7 +528,7 @@ ExportCeph(BufferedOutputStream &os)
 		}
 
 		if (f.OpenReadOnly({subdir, "metrics/counters"})) {
-			WithSmallTextFile<4096>(f, [&os, fsid, name](std::string_view contents){
+			WithSmallTextFile<4_KiB>(f, [&os, fsid, name](std::string_view contents){
 				ExportCephCounters(os, fsid, name, contents);
 			});
 

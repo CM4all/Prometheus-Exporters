@@ -12,6 +12,7 @@
 #include "io/DirectoryReader.hxx"
 #include "io/FileName.hxx"
 #include "io/SmallTextFile.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/IterableSplitString.hxx"
 #include "util/NumberParser.hxx"
 #include "util/PrintException.hxx"
@@ -266,7 +267,7 @@ ExportMemInfo(BufferedOutputStream &os, std::string_view s)
 
 		uint64_t unit = 1;
 		if (RemoveSuffix(value, " kB"sv))
-			unit = 1024;
+			unit = 1_KiB;
 
 		const uint64_t nbytes = ParseUint64(value) * unit;
 
@@ -685,7 +686,7 @@ ExportIpVs(BufferedOutputStream &os)
 # TYPE ip_vs_outgoing_bytes counter
 )");
 
-	WithSmallTextFile<1024>(f, [&os](std::string_view contents){
+	WithSmallTextFile<1_KiB>(f, [&os](std::string_view contents){
 		 auto [header1, rest1] = Split(contents, '\n');
 		auto [header2, rest2] = Split(rest1, '\n');
 		auto [line, rest3] = Split(rest2, '\n');
@@ -720,13 +721,13 @@ ExportKernel(BufferedOutputStream &os)
 	ExportHungTasks(os);
 	ExportHwmon(os);
 	Export<256>(os, "/proc/loadavg", ExportLoadAverage);
-	Export<8192>(os, "/proc/meminfo", ExportMemInfo);
-	Export<32768>(os, "/proc/stat", ExportStat);
-	Export<16384>(os, "/proc/vmstat", ExportVmStat);
-	Export<16384>(os, "/proc/net/dev", ExportProcNetDev);
-	Export<8192>(os, "/proc/net/snmp", ExportProcNetSnmp);
-	Export<8192>(os, "/proc/net/netstat", ExportProcNetSnmp);
-	Export<16384>(os, "/proc/diskstats", ExportProcDiskstats);
+	Export<8_KiB>(os, "/proc/meminfo", ExportMemInfo);
+	Export<32_KiB>(os, "/proc/stat", ExportStat);
+	Export<16_KiB>(os, "/proc/vmstat", ExportVmStat);
+	Export<16_KiB>(os, "/proc/net/dev", ExportProcNetDev);
+	Export<8_KiB>(os, "/proc/net/snmp", ExportProcNetSnmp);
+	Export<8_KiB>(os, "/proc/net/netstat", ExportProcNetSnmp);
+	Export<16_KiB>(os, "/proc/diskstats", ExportProcDiskstats);
 	ExportPressure(os);
 	ExportIpVs(os);
 	ExportCeph(os);

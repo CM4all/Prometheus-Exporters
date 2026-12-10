@@ -6,6 +6,7 @@
 #include "system/Error.hxx"
 #include "io/UniqueFileDescriptor.hxx"
 #include "util/AllocatedArray.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/PrintException.hxx"
 #include "util/ScopeExit.hxx"
 
@@ -184,7 +185,7 @@ ExportBgp(BufferedOutputStream &os)
 		"/usr/sbin/bgpctl", "-j", "show", "neighbor", nullptr
 	};
 
-	const auto j = SpawnReadJson(const_cast<char *const *>(argv), nullptr, 256 * 1024);
+	const auto j = SpawnReadJson(const_cast<char *const *>(argv), nullptr, 256_KiB);
 
 	/* this exporter imitates the protocol of
 	   https://framagit.org/ledeuns/obgpd_exporter */

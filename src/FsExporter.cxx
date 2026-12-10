@@ -6,6 +6,7 @@
 #include "system/linux/listmount.h"
 #include "system/linux/statmount.h"
 #include "io/BufferedOutputStream.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/PrintException.hxx"
 #include "util/StringAPI.hxx"
 
@@ -66,7 +67,7 @@ ExportDiskUsage(BufferedOutputStream &os)
 	for (const __u64 mnt_id : mnt_ids) {
 		union {
 			struct statmount statmount;
-			std::byte raw[8192];
+			std::byte raw[8_KiB];
 		} u;
 
 		if (!StatMount(mnt_id,

@@ -4,6 +4,7 @@
 
 #include "Frontend.hxx"
 #include "http/List.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/IterableSplitString.hxx"
 #include "util/StringCompare.hxx"
 
@@ -12,7 +13,7 @@ ReceiveFrontendRequest(int fd) noexcept
 {
 	FrontendRequest request;
 
-	char buffer[8192];
+	char buffer[8_KiB];
 	ssize_t nbytes = recv(fd, buffer, sizeof(buffer), 0);
 	if (nbytes <= 0)
 		return request;
@@ -51,7 +52,7 @@ SendFull(int fd, std::span<const std::byte> buffer) noexcept
 bool
 SendResponse(int fd, bool gzip, std::span<const std::byte> body) noexcept
 {
-	char headers[1024];
+	char headers[1_KiB];
 	size_t header_size =
 		sprintf(headers, "HTTP/1.1 200 OK\r\n"
 			"connection: close\r\n"

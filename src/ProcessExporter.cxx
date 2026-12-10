@@ -14,6 +14,7 @@
 #include "io/Open.hxx"
 #include "io/UniqueFileDescriptor.hxx"
 #include "system/Error.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/IterableSplitString.hxx"
 #include "util/PrintException.hxx"
 #include "util/StringCompare.hxx"
@@ -162,10 +163,10 @@ using ProcessGroupMap = std::unordered_map<std::string, ProcessGroupData>;
 static void
 CollectProcess(ProcessGroupData &group, unsigned, FileDescriptor pid_fd)
 {
-	group += WithSmallTextFile<4096>(FileAt{pid_fd, "status"},
-					 ParseProcessStatus);
-	group += WithSmallTextFile<1024>(FileAt{pid_fd, "stat"},
-					 ParseProcessStat);
+	group += WithSmallTextFile<4_KiB>(FileAt{pid_fd, "status"},
+					  ParseProcessStatus);
+	group += WithSmallTextFile<1_KiB>(FileAt{pid_fd, "stat"},
+					  ParseProcessStat);
 }
 
 static auto
@@ -174,7 +175,7 @@ CollectProcessGroups(const ProcessExporterConfig &config, FileDescriptor proc_fd
 	ProcessGroupMap groups;
 
 	ForEachProcess(proc_fd, [&](unsigned, FileDescriptor pid_fd){
-		char exe[4096];
+		char exe[4_KiB];
 		ssize_t rl = readlinkat(pid_fd.Get(), "exe", exe, sizeof(exe));
 		if (rl < 0 || size_t(rl) >= sizeof(exe))
 			return;
@@ -189,13 +190,13 @@ CollectProcessGroups(const ProcessExporterConfig &config, FileDescriptor proc_fd
 		if (name.empty())
 			return;
 
-		const auto stat = WithSmallTextFile<1024>(FileAt{pid_fd, "stat"},
-							  ParseProcessStat);
+		const auto stat = WithSmallTextFile<1_KiB>(FileAt{pid_fd, "stat"},
+							   ParseProcessStat);
 
 		ProcessInfo info;
 		info.comm = std::string{stat.comm};
 		info.exe = std::string{name};
-		info.cmdline = ReadTextFile<4096>(FileAt{pid_fd, "cmdline"});
+		info.cmdline = ReadTextFile<4_KiB>(FileAt{pid_fd, "cmdline"});
 		std::replace(info.cmdline.begin(), info.cmdline.end(),
 			     '\0', ' ');
 

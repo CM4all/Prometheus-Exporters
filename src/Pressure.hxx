@@ -5,6 +5,7 @@
 #pragma once
 
 #include "io/SmallTextFile.hxx"
+#include "util/ByteSizes.hxx"
 
 #include <string_view>
 
@@ -25,7 +26,7 @@ ReadPressureFile(auto &&file)
 {
 	PressureValues result;
 
-	ForEachTextLine<1024>(file, [&result](std::string_view line){
+	ForEachTextLine<1_KiB>(file, [&result](std::string_view line){
 		ParsePressureLine(result, line);
 	});
 

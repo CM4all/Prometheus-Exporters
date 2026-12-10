@@ -12,6 +12,7 @@
 #include "io/Open.hxx"
 #include "io/SmallTextFile.hxx"
 #include "io/UniqueFileDescriptor.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/IterableSplitString.hxx"
 #include "util/PrintException.hxx"
 #include "util/StringCompare.hxx"
@@ -59,7 +60,7 @@ static void
 ForEachNameValue(FileAt file,
 		 std::invocable<std::string_view, std::string_view> auto f)
 {
-	ForEachTextLine<4096>(file, [&f](std::string_view line){
+	ForEachTextLine<4_KiB>(file, [&f](std::string_view line){
 		line = Strip(line);
 		auto [a, b] = Split(line, ' ');
 		if (!a.empty() && b.data() != nullptr)
@@ -98,7 +99,7 @@ struct WalkContext {
 	const CgroupExporterConfig &config;
 	CgroupsData &data;
 
-	char path[4096];
+	char path[4_KiB];
 	size_t length = 0;
 
 	WalkContext(const CgroupExporterConfig &_config,
