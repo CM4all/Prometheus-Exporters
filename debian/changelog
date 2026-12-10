@@ -1,6 +1,6 @@
 cm4all-prometheus-exporters (0.26) unstable; urgency=low
 
-  * 
+  * ping: accept replies only from the pinged host
 
  --   
 
