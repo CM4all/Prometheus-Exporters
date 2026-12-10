@@ -884,6 +884,33 @@ fscache_cache_accesses{{cache={:?}}} {}
 }
 
 static void
+ExportNetfsVolumes(BufferedOutputStream &os, std::string_view s)
+{
+	os.Write(R"(# HELP fscache_volume_cookies Number of cookies in the volume
+# TYPE fscache_volume_cookies gauge
+# HELP fscache_volume_accesses Number of accesses pinning the volume
+# TYPE fscache_volume_accesses gauge
+)");
+
+	for (auto line : IterableSplitString(s, '\n')) {
+		// skip header lines
+		if (!NextHex(line))
+			continue;
+
+		NextWord(line); // REF
+		const auto cookies = NextWord(line);
+		const auto accesses = NextWord(line);
+		NextWord(line); // FL
+		const auto cache = NextWord(line);
+		const auto key = Strip(line);
+
+		os.Fmt(R"(fscache_volume_cookies{{cache={:?},volume={:?}}} {}
+fscache_volume_accesses{{cache={:?},volume={:?}}} {}
+)", cache, key, cookies, cache, key, accesses);
+	}
+}
+
+static void
 ExportNetfs(BufferedOutputStream &os)
 {
 	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/stats"))
@@ -891,6 +918,9 @@ ExportNetfs(BufferedOutputStream &os)
 
 	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/caches"))
 		Export<4_KiB>(os, f, ExportNetfsCaches);
+
+	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/volumes"))
+		Export<64_KiB>(os, f, ExportNetfsVolumes);
 }
 
 static void
