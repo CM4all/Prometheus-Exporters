@@ -666,6 +666,14 @@ NextHex(std::string_view &line) noexcept
 	return ParseInteger<uint_least64_t>(value, 16);
 }
 
+static std::string_view
+NextWord(std::string_view &line) noexcept
+{
+	auto [value, rest] = Split(StripLeft(line), ' ');
+	line = rest;
+	return value;
+}
+
 static void
 ExportIpVs(BufferedOutputStream &os)
 {
@@ -825,11 +833,64 @@ ExportNetfsStats(BufferedOutputStream &os, std::string_view s)
 	}
 }
 
+static constexpr const char *
+FscacheCacheStateName(char ch) noexcept
+{
+	switch (ch) {
+	case '-': return "inactive";
+	case 'P': return "preparing";
+	case 'A': return "active";
+	case 'E': return "error";
+	case 'W': return "withdrawing";
+	default: return nullptr;
+	}
+}
+
+static void
+ExportNetfsCaches(BufferedOutputStream &os, std::string_view s)
+{
+	os.Write(R"(# HELP fscache_cache_volumes Number of volumes in the cache
+# TYPE fscache_cache_volumes gauge
+# HELP fscache_cache_objects Number of objects in use in the cache
+# TYPE fscache_cache_objects gauge
+# HELP fscache_cache_accesses Number of accesses pinning the cache
+# TYPE fscache_cache_accesses gauge
+# HELP fscache_cache_state Current state of the cache
+# TYPE fscache_cache_state gauge
+)");
+
+	for (auto line : IterableSplitString(s, '\n')) {
+		// skip header lines
+		if (!NextHex(line))
+			continue;
+
+		NextWord(line); // REF
+		const auto volumes = NextWord(line);
+		const auto objects = NextWord(line);
+		const auto accesses = NextWord(line);
+		const auto state = NextWord(line);
+		const auto name = Strip(line);
+
+		os.Fmt(R"(fscache_cache_volumes{{cache={:?}}} {}
+fscache_cache_objects{{cache={:?}}} {}
+fscache_cache_accesses{{cache={:?}}} {}
+)", name, volumes, name, objects, name, accesses);
+
+		if (state.size() == 1)
+			if (const char *state_name = FscacheCacheStateName(state.front()))
+				os.Fmt("fscache_cache_state{{cache={:?},state={:?}}} 1\n",
+				       name, state_name);
+	}
+}
+
 static void
 ExportNetfs(BufferedOutputStream &os)
 {
 	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/stats"))
 		Export<4_KiB>(os, f, ExportNetfsStats);
+
+	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/caches"))
+		Export<4_KiB>(os, f, ExportNetfsCaches);
 }
 
 static void
