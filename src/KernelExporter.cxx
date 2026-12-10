@@ -714,6 +714,124 @@ ip_vs_outgoing_bytes {}
 	});
 }
 
+/**
+ * Counters from /proc/fs/netfs/stats (CONFIG_NETFS_STATS).
+ *
+ * @see https://www.kernel.org/doc/html/latest/filesystems/caching/fscache.html#statistical-information
+ */
+static constexpr struct {
+	std::string_view section, key;
+	const char *name, *type, *help;
+} netfs_stats[] = {
+	{"Reads", "DR", "netfs_direct_reads_total", "counter", "Number of direct (unbuffered) read requests"},
+	{"Reads", "RA", "netfs_readahead_total", "counter", "Number of readahead requests"},
+	{"Reads", "RF", "netfs_read_folio_total", "counter", "Number of read_folio requests"},
+	{"Reads", "RS", "netfs_read_single_total", "counter", "Number of single-blob read requests"},
+	{"Reads", "WB", "netfs_write_begin_total", "counter", "Number of folio reads before a partial overwrite"},
+	{"Reads", "WBZ", "netfs_write_begin_zskip_total", "counter", "Number of folio reads before a partial overwrite skipped because the folio is beyond EOF"},
+
+	{"Writes", "BW", "netfs_buffered_writes_total", "counter", "Number of buffered write calls"},
+	{"Writes", "WT", "netfs_writethrough_total", "counter", "Number of write-through requests"},
+	{"Writes", "DW", "netfs_direct_writes_total", "counter", "Number of direct (unbuffered) write requests"},
+	{"Writes", "WP", "netfs_writepages_total", "counter", "Number of writeback requests"},
+	{"Writes", "2C", "netfs_copy_to_cache_total", "counter", "Number of requests copying downloaded data to the cache"},
+
+	{"ZeroOps", "ZR", "netfs_read_zero_total", "counter", "Number of read subrequests satisfied by clearing memory instead of doing I/O"},
+	{"ZeroOps", "sh", "netfs_short_reads_total", "counter", "Number of short reads"},
+	/* "sk" is the same counter as "Reads WBZ" */
+
+	{"DownOps", "DL", "netfs_download_total", "counter", "Number of read subrequests issued to the server"},
+	{"DownOps", "ds", "netfs_download_done_total", "counter", "Number of read subrequests to the server that succeeded"},
+	{"DownOps", "df", "netfs_download_failed_total", "counter", "Number of read subrequests to the server that failed"},
+	{"DownOps", "di", "netfs_download_instead_total", "counter", "Number of cache reads redirected to the server"},
+
+	{"CaRdOps", "RD", "netfs_cache_read_total", "counter", "Number of read subrequests issued to the cache"},
+	{"CaRdOps", "rs", "netfs_cache_read_done_total", "counter", "Number of read subrequests to the cache that succeeded"},
+	{"CaRdOps", "rf", "netfs_cache_read_failed_total", "counter", "Number of read subrequests to the cache that failed"},
+
+	{"UpldOps", "UL", "netfs_upload_total", "counter", "Number of write subrequests issued to the server"},
+	{"UpldOps", "us", "netfs_upload_done_total", "counter", "Number of write subrequests to the server that succeeded"},
+	{"UpldOps", "uf", "netfs_upload_failed_total", "counter", "Number of write subrequests to the server that failed"},
+
+	{"CaWrOps", "WR", "netfs_cache_write_total", "counter", "Number of write subrequests issued to the cache"},
+	{"CaWrOps", "ws", "netfs_cache_write_done_total", "counter", "Number of write subrequests to the cache that succeeded"},
+	{"CaWrOps", "wf", "netfs_cache_write_failed_total", "counter", "Number of write subrequests to the cache that failed"},
+
+	{"Retries", "rq", "netfs_read_retries_total", "counter", "Number of read request retries"},
+	{"Retries", "rs", "netfs_read_subrequest_retries_total", "counter", "Number of read subrequest retries"},
+	{"Retries", "wq", "netfs_write_retries_total", "counter", "Number of write request retries"},
+	{"Retries", "ws", "netfs_write_subrequest_retries_total", "counter", "Number of write subrequest retries"},
+
+	{"Objs", "rr", "netfs_requests", "gauge", "Number of allocated I/O requests"},
+	{"Objs", "sr", "netfs_subrequests", "gauge", "Number of allocated I/O subrequests"},
+	{"Objs", "foq", "netfs_folio_queues", "gauge", "Number of allocated folio queues"},
+	{"Objs", "wsc", "netfs_write_stream_conflicts_total", "counter", "Number of streaming writes flushed because of a conflict with the cache"},
+
+	{"WbLock", "skip", "netfs_writeback_lock_skip_total", "counter", "Number of writebacks skipped because another writeback held the inode lock"},
+	{"WbLock", "wait", "netfs_writeback_lock_wait_total", "counter", "Number of writebacks that had to wait for the inode lock"},
+
+	{"Cookies", "n", "fscache_cookies", "gauge", "Number of data storage cookies"},
+	{"Cookies", "v", "fscache_volumes", "gauge", "Number of volume cookies"},
+	{"Cookies", "vcol", "fscache_volume_collisions_total", "counter", "Number of volume key collisions"},
+	{"Cookies", "voom", "fscache_volume_oom_total", "counter", "Number of out-of-memory errors while allocating volume cookies"},
+
+	{"Acquire", "n", "fscache_acquires_total", "counter", "Number of cookie acquire requests"},
+	{"Acquire", "ok", "fscache_acquires_ok_total", "counter", "Number of cookie acquire requests that succeeded"},
+	{"Acquire", "oom", "fscache_acquires_oom_total", "counter", "Number of cookie acquire requests that failed with out-of-memory"},
+
+	{"LRU", "n", "fscache_lru_cookies", "gauge", "Number of cookies on the LRU"},
+	{"LRU", "exp", "fscache_lru_expired_total", "counter", "Number of cookies expired off the LRU"},
+	{"LRU", "rmv", "fscache_lru_removed_total", "counter", "Number of cookies removed from the LRU"},
+	{"LRU", "drp", "fscache_lru_dropped_total", "counter", "Number of LRU cookies relinquished or withdrawn"},
+
+	{"Invals", "n", "fscache_invalidations_total", "counter", "Number of cookie invalidations"},
+
+	{"Updates", "n", "fscache_updates_total", "counter", "Number of cookie update requests"},
+	{"Updates", "rsz", "fscache_resizes_total", "counter", "Number of resize requests"},
+	{"Updates", "rsn", "fscache_resizes_skipped_total", "counter", "Number of skipped resize requests"},
+
+	{"Relinqs", "n", "fscache_relinquishes_total", "counter", "Number of cookie relinquish requests"},
+	{"Relinqs", "rtr", "fscache_relinquishes_retire_total", "counter", "Number of cookie relinquish requests which retired the cookie's data"},
+	{"Relinqs", "drop", "fscache_relinquishes_dropped_total", "counter", "Number of relinquished cookies that no longer block re-acquisition"},
+
+	{"NoSpace", "nwr", "fscache_no_write_space_total", "counter", "Number of cache writes refused due to lack of space"},
+	{"NoSpace", "ncr", "fscache_no_create_space_total", "counter", "Number of cache object creations refused due to lack of space"},
+	{"NoSpace", "cull", "fscache_culled_total", "counter", "Number of cache objects culled to make space"},
+
+	{"IO", "rd", "fscache_reads_total", "counter", "Number of read operations on the cache"},
+	{"IO", "wr", "fscache_writes_total", "counter", "Number of write operations on the cache"},
+	{"IO", "mis", "fscache_dio_misfit_total", "counter", "Number of cache I/O requests not aligned to the cache's block size"},
+};
+
+static void
+ExportNetfsStats(BufferedOutputStream &os, std::string_view s)
+{
+	for (const auto line : IterableSplitString(s, '\n')) {
+		const auto [left, right] = Split(line, ':');
+		const auto section = StripRight(left);
+
+		for (const auto i : IterableSplitString(StripLeft(right), ' ')) {
+			const auto [key, value] = Split(i, '=');
+
+			for (const auto &c : netfs_stats) {
+				if (c.section == section && c.key == key) {
+					os.Fmt("# HELP {} {}\n# TYPE {} {}\n{} {}\n"sv,
+					       c.name, c.help, c.name, c.type,
+					       c.name, value);
+					break;
+				}
+			}
+		}
+	}
+}
+
+static void
+ExportNetfs(BufferedOutputStream &os)
+{
+	if (UniqueFileDescriptor f; f.OpenReadOnly("/proc/fs/netfs/stats"))
+		Export<4_KiB>(os, f, ExportNetfsStats);
+}
+
 static void
 ExportKernel(BufferedOutputStream &os)
 {
@@ -731,6 +849,7 @@ ExportKernel(BufferedOutputStream &os)
 	ExportPressure(os);
 	ExportIpVs(os);
 	ExportCeph(os);
+	ExportNetfs(os);
 }
 
 int
